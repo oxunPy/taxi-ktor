@@ -13,18 +13,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
-//fun main(args: Array<String>) {
-//    io.ktor.server.netty.EngineMain.main(args)
-//}
-//
-//fun Application.module() {
-//    configureHTTP()
-//    configureSerialization()
-//    configureRouting()
-//}
-
-
-const val BOT_TOKEN = "7735852167:AAEVnYr4dAgYXoAcxtdWcciGJ8UHHLbSmgA"
+const val BOT_TOKEN = "8369620139:AAEtfxmnWd-ht2S7Z3g7VnTMJwiVv8k6kQA"
 val markupTemplates = MarkupTemplates()
 
 fun main() {
@@ -63,12 +52,63 @@ suspend fun startLongPolling() {
                 val text = update.message?.text ?: continue
                 val chatId = update.message.chat.id
 
-                client.get("$api/sendMessage") {
-                    url {
-                        parameters.append("chat_id", chatId.toString())
-                        parameters.append("text", "Вы написали: $text")
-                        parameters.append("reply_markup", json.encodeToString(markupTemplates.requestContactMarkup()))
+                if(text == "/start") {
+                    client.get("$api/sendMessage") {
+                        url {
+                            parameters.append("chat_id", chatId.toString())
+                            parameters.append("text", buildString {
+                                append("Assalomu alaykum! \uD83D\uDC4B\n")
+                                append("“Uchqorgon (qogay) – Toshkent ” yo‘nalishidagi taksi va pochta botiga xush kelibsiz!\n")
+                                append("Quyidagi bo‘limlardan birini tanlang \uD83D\uDC47\n")
+                            })
+                            parameters.append("reply_markup", json.encodeToString(markupTemplates.primaryActionMarkup()))
+                        }
                     }
+                    continue
+                }
+
+                if(text == "\uD83E\uDDCD\u200D♂\uFE0F Yo‘lovchi sifatida band qilish") {
+                    client.get("$api/sendMessage") {
+                        url {
+                            parameters.append("chat_id", chatId.toString())
+                            parameters.append("text", buildString {
+                                append("Necha kishilik joy band qilmoqchisiz? \uD83D\uDC65")
+                            })
+                            parameters.append("reply_markup", json.encodeToString(markupTemplates.availableOfSeatsMarkup()))
+                        }
+                    }
+                    continue
+                }
+
+                if(text == "\uD83D\uDCE6 Yuk / pochta yuborish") {
+                    client.get("$api/sendMessage") {
+                        url {
+                            parameters.append("chat_id", chatId.toString())
+                            parameters.append("text", buildString {
+                                append("Pochtani qaysi yo‘nalish bo‘yicha yubormoqchisiz? \uD83D\uDCE6")
+                            })
+                            parameters.append("reply_markup", json.encodeToString(markupTemplates.routesMarkup()))
+                        }
+                    }
+                    continue
+                }
+
+
+                if(text == "Uchqorgon(qogay) – Toshkent" || text == "Toshkent – Uchqorgon(qogay)") {
+                    client.get("$api/sendMessage") {
+                        url {
+                            parameters.append("chat_id", chatId.toString())
+                            parameters.append("text", buildString {
+                                append(buildString {
+                                    append("Iltimos, siz bilan bog‘lanishimiz uchun telefon raqamingizni yozib yuboring \uD83D\uDCF1\n")
+                                    append("(Masalan: +99890xxxxxxx | 90xxxxxxx)")
+                                })
+                            })
+                            parameters.append("reply_markup", json.encodeToString(markupTemplates.requestContactMarkup()))
+                        }
+                    }
+                    continue
+
                 }
             }
         } catch (_: Exception) {
