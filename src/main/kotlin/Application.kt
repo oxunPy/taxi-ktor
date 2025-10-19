@@ -5,6 +5,7 @@ import com.example.common.MarkupTemplates
 import com.example.common.Messages
 import com.example.models.chat.Update
 import com.example.models.markup.KeyboardMarkup
+import com.example.session.SessionManager
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.ktor.client.request.*
@@ -54,7 +55,7 @@ suspend fun startLongPolling() {
 
             for (update in updates) {
                 offset = update.updateId + 1
-                val text = update.message?.text ?: continue
+                 val text = update.message?.text ?: continue
                 val chatId = update.message.chat.id
 
                 if(text == "/start") {
@@ -63,24 +64,40 @@ suspend fun startLongPolling() {
                 }
 
                 if(text == Commands.bookPlayerSeat) {
+                    SessionManager.setLastCommand(chatId, Commands.bookPlayerSeat)
                     sendMessage(chatId.toString(), Messages.chooseHowManySeats, markupTemplates.availableOfSeatsMarkup())
                     continue
                 }
 
                 if(text == Commands.deliverItems) {
+                    SessionManager.setLastCommand(chatId, Commands.deliverItems)
                     sendMessage(chatId.toString(), Messages.chooseRouteForDelivery, markupTemplates.routesMarkup())
                     continue
                 }
 
+                if(SessionManager.getLastCommand(chatId) == Commands.bookPlayerSeat) {
+                    if(text == "1" || text == "2" || text == "3" || text == "4") {
+                        SessionManager.setLastCommand(chatId, "PLACE_IS_ORGANIZED")
+                        sendMessage(chatId.toString(), Messages.contactUs, markupTemplates.routesMarkup())
+                        continue
+                    }
+                }
 
-                if(text == Commands.countyToCapital || text == Commands.capitalToCounty || text == "1" || text == "2" || text == "3" || text == "4") {
+                if(text == Commands.countyToCapital || text == Commands.capitalToCounty) {
                     sendMessage(chatId.toString(), Messages.contactUs, markupTemplates.requestContactMarkup())
                     continue
                 }
 
                 if(uzPhoneRegex.matches(text)) {
+                    if(SessionManager.getLastCommand(chatId) == "PLACE_IS_ORGANIZED") {
+                        sendToChannel(Messages.channelTextBooking.replace("{phone}", text))
+                    }
+
+                    if(SessionManager.getLastCommand(chatId) == Commands.deliverItems) {
+                        sendToChannel(Messages.channelTextDeliveryItem.replace("{phone}", text))
+                    }
+
                     sendMessage(chatId.toString(), Messages.thanksForBooking, markupTemplates.primaryActionMarkup())
-                    sendToChannel(Messages.channelTextDeliveryItem.replace("{phone}", text))
                     continue
                 }
             }

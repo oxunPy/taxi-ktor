@@ -22,5 +22,6 @@ object Messages {
 
     const val chooseHowManySeats: String = "Necha kishilik joy band qilmoqchisiz? \uD83D\uDC65"
     const val chooseRouteForDelivery: String = "Pochtani qaysi yo‘nalish bo‘yicha yubormoqchisiz? \uD83D\uDCE6"
-    const val channelTextDeliveryItem: String = "Yangi buyurtma: telefon {phone}"
+    const val channelTextDeliveryItem: String = "Yangi pochta yetkazish: telefon {phone}"
+    const val channelTextBooking: String = "Yangi joy band qilindi: telefon {phone}"
 }
