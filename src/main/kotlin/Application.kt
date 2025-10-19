@@ -1,19 +1,23 @@
 package com.example
 
+import com.example.common.Commands
+import com.example.common.MarkupTemplates
+import com.example.common.Messages
 import com.example.models.chat.Update
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
-import io.ktor.client.request.get
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
+import com.example.models.markup.KeyboardMarkup
+import io.ktor.client.*
+import io.ktor.client.engine.cio.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
 import io.ktor.server.application.*
-import io.ktor.server.engine.embeddedServer
-import io.ktor.server.netty.Netty
+import io.ktor.server.engine.*
+import io.ktor.server.netty.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
 const val BOT_TOKEN = "8369620139:AAEtfxmnWd-ht2S7Z3g7VnTMJwiVv8k6kQA"
+const val SEND_CHANNEL_ID = "-1003059207852"
 val markupTemplates = MarkupTemplates()
 
 fun main() {
@@ -32,11 +36,12 @@ fun Application.module() {
 }
 
 private val json = Json { ignoreUnknownKeys = true }
+val client = HttpClient(CIO)
+const val api = "https://api.telegram.org/bot$BOT_TOKEN"
 
 suspend fun startLongPolling() {
-    val client = HttpClient(CIO)
+    val uzPhoneRegex = Regex("""^(?:\+998)?9\d{8}$""")
     var offset = 0L
-    val api = "https://api.telegram.org/bot$BOT_TOKEN"
 
     println("🚀 Long polling started...")
 
@@ -53,66 +58,58 @@ suspend fun startLongPolling() {
                 val chatId = update.message.chat.id
 
                 if(text == "/start") {
-                    client.get("$api/sendMessage") {
-                        url {
-                            parameters.append("chat_id", chatId.toString())
-                            parameters.append("text", buildString {
-                                append("Assalomu alaykum! \uD83D\uDC4B\n")
-                                append("“Uchqorgon (qogay) – Toshkent ” yo‘nalishidagi taksi va pochta botiga xush kelibsiz!\n")
-                                append("Quyidagi bo‘limlardan birini tanlang \uD83D\uDC47\n")
-                            })
-                            parameters.append("reply_markup", json.encodeToString(markupTemplates.primaryActionMarkup()))
-                        }
-                    }
+                    sendMessage(chatId.toString(), Messages.welcomeToBot, markupTemplates.primaryActionMarkup())
                     continue
                 }
 
-                if(text == "\uD83E\uDDCD\u200D♂\uFE0F Yo‘lovchi sifatida band qilish") {
-                    client.get("$api/sendMessage") {
-                        url {
-                            parameters.append("chat_id", chatId.toString())
-                            parameters.append("text", buildString {
-                                append("Necha kishilik joy band qilmoqchisiz? \uD83D\uDC65")
-                            })
-                            parameters.append("reply_markup", json.encodeToString(markupTemplates.availableOfSeatsMarkup()))
-                        }
-                    }
+                if(text == Commands.bookPlayerSeat) {
+                    sendMessage(chatId.toString(), Messages.chooseHowManySeats, markupTemplates.availableOfSeatsMarkup())
                     continue
                 }
 
-                if(text == "\uD83D\uDCE6 Yuk / pochta yuborish") {
-                    client.get("$api/sendMessage") {
-                        url {
-                            parameters.append("chat_id", chatId.toString())
-                            parameters.append("text", buildString {
-                                append("Pochtani qaysi yo‘nalish bo‘yicha yubormoqchisiz? \uD83D\uDCE6")
-                            })
-                            parameters.append("reply_markup", json.encodeToString(markupTemplates.routesMarkup()))
-                        }
-                    }
+                if(text == Commands.deliverItems) {
+                    sendMessage(chatId.toString(), Messages.chooseRouteForDelivery, markupTemplates.routesMarkup())
                     continue
                 }
 
 
-                if(text == "Uchqorgon(qogay) – Toshkent" || text == "Toshkent – Uchqorgon(qogay)") {
-                    client.get("$api/sendMessage") {
-                        url {
-                            parameters.append("chat_id", chatId.toString())
-                            parameters.append("text", buildString {
-                                append(buildString {
-                                    append("Iltimos, siz bilan bog‘lanishimiz uchun telefon raqamingizni yozib yuboring \uD83D\uDCF1\n")
-                                    append("(Masalan: +99890xxxxxxx | 90xxxxxxx)")
-                                })
-                            })
-                            parameters.append("reply_markup", json.encodeToString(markupTemplates.requestContactMarkup()))
-                        }
-                    }
+                if(text == Commands.countyToCapital || text == Commands.capitalToCounty || text == "1" || text == "2" || text == "3" || text == "4") {
+                    sendMessage(chatId.toString(), Messages.contactUs, markupTemplates.requestContactMarkup())
                     continue
+                }
 
+                if(uzPhoneRegex.matches(text)) {
+                    sendMessage(chatId.toString(), Messages.thanksForBooking, markupTemplates.primaryActionMarkup())
+                    sendToChannel(Messages.channelTextDeliveryItem.replace("{phone}", text))
+                    continue
                 }
             }
         } catch (_: Exception) {
             // ignore
         }
+    }
+}
+
+
+private suspend fun sendMessage(chatId: String, text: String, markup: KeyboardMarkup) {
+    client.get("$api/sendMessage") {
+        url {
+            parameters.append("chat_id", chatId)
+            parameters.append("text", text)
+            parameters.append("reply_markup", json.encodeToString(markup))
+        }
+    }
+}
+
+private suspend fun sendToChannel(message: String) {
+    try {
+        client.get("$api/sendMessage") {
+            url {
+                parameters.append("chat_id", SEND_CHANNEL_ID)
+                parameters.append("text", message)
+            }
+        }
+    } catch (e: Exception) {
+        println("Не удалось отправить в канал: ${e.message}")
     }
 }

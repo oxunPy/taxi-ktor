@@ -1,8 +1,7 @@
-package com.example
+package com.example.common
 
 import com.example.models.markup.KeyboardButton
 import com.example.models.markup.KeyboardMarkup
-
 
 class MarkupTemplates {
     fun requestContactMarkup(): KeyboardMarkup {
@@ -24,10 +23,10 @@ class MarkupTemplates {
         return KeyboardMarkup(
             keyboard = listOf(
                 listOf(
-                    KeyboardButton(text = "\uD83E\uDDCD\u200D♂\uFE0F Yo‘lovchi sifatida band qilish"),
+                    KeyboardButton(text = Commands.bookPlayerSeat),
                 ),
                 listOf(
-                    KeyboardButton(text = "\uD83D\uDCE6 Yuk / pochta yuborish")
+                    KeyboardButton(text = Commands.deliverItems)
                 )
             ),
             resize_keyboard = true,
@@ -39,10 +38,10 @@ class MarkupTemplates {
         return KeyboardMarkup(
             keyboard = listOf(
                 listOf(
-                    KeyboardButton(text = "Uchqorgon(qogay) – Toshkent"),
+                    KeyboardButton(text = Commands.countyToCapital),
                 ),
                 listOf(
-                    KeyboardButton(text = "Toshkent – Uchqorgon(qogay)"),
+                    KeyboardButton(text = Commands.capitalToCounty),
                 )
             ),
             resize_keyboard = true,
