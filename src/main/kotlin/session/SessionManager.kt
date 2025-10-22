@@ -3,16 +3,24 @@ package com.example.session
 import java.util.concurrent.ConcurrentHashMap
 
 object SessionManager {
-    private val lastCommands = ConcurrentHashMap<Long, String>()
+    private val memCache = ConcurrentHashMap<Long, String>()
+    private val routeCache = ConcurrentHashMap<Long, String>()
 
     fun setLastCommand(chatId: Long, command: String?) {
-        if(command == null) lastCommands.remove(chatId)
-        else lastCommands[chatId] = command
+        if(command == null) memCache.remove(chatId)
+        else memCache[chatId] = command
     }
 
-    fun getLastCommand(chatId: Long): String? = lastCommands[chatId]
+    fun setRoute(chatId: Long, route: String?) {
+        if(route == null) routeCache.remove(chatId)
+        else routeCache[chatId] = route
+    }
+
+    fun getLastCommand(chatId: Long): String? = memCache[chatId]
+    fun getLastRoute(chatId: Long): String? = routeCache[chatId]
 
     fun clear(chatId: Long) {
-        lastCommands.remove(chatId)
+        memCache.remove(chatId)
+        routeCache.remove(chatId)
     }
 }

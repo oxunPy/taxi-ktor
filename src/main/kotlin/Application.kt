@@ -5,7 +5,7 @@ import com.example.common.MarkupTemplates
 import com.example.common.Messages
 import com.example.models.chat.Update
 import com.example.models.markup.KeyboardMarkup
-import com.example.session.SessionManager
+import com.example.session.SessionManager as sm
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.ktor.client.request.*
@@ -59,42 +59,54 @@ suspend fun startLongPolling() {
                 val chatId = update.message.chat.id
 
                 if(text == "/start") {
+                    sm.clear(chatId)
                     sendMessage(chatId.toString(), Messages.welcomeToBot, markupTemplates.primaryActionMarkup())
                     continue
                 }
 
                 if(text == Commands.bookPlayerSeat) {
-                    SessionManager.setLastCommand(chatId, Commands.bookPlayerSeat)
+                    sm.setLastCommand(chatId, Commands.bookPlayerSeat)
                     sendMessage(chatId.toString(), Messages.chooseHowManySeats, markupTemplates.availableOfSeatsMarkup())
                     continue
                 }
 
                 if(text == Commands.deliverItems) {
-                    SessionManager.setLastCommand(chatId, Commands.deliverItems)
+                    sm.setLastCommand(chatId, Commands.deliverItems)
                     sendMessage(chatId.toString(), Messages.chooseRouteForDelivery, markupTemplates.routesMarkup())
                     continue
                 }
 
-                if(SessionManager.getLastCommand(chatId) == Commands.bookPlayerSeat) {
+                if(sm.getLastCommand(chatId) == Commands.bookPlayerSeat) {
                     if(text == "1" || text == "2" || text == "3" || text == "4") {
-                        SessionManager.setLastCommand(chatId, "PLACE_IS_ORGANIZED")
+                        sm.setLastCommand(chatId, "PLACE_$text")
                         sendMessage(chatId.toString(), Messages.contactUs, markupTemplates.routesMarkup())
                         continue
                     }
                 }
 
                 if(text == Commands.countyToCapital || text == Commands.capitalToCounty) {
+                    sm.setRoute(chatId, text)
                     sendMessage(chatId.toString(), Messages.contactUs, markupTemplates.requestContactMarkup())
                     continue
                 }
 
                 if(uzPhoneRegex.matches(text)) {
-                    if(SessionManager.getLastCommand(chatId) == "PLACE_IS_ORGANIZED") {
-                        sendToChannel(Messages.channelTextBooking.replace("{phone}", text))
+                    if(sm.getLastCommand(chatId)?.startsWith("PLACE") == true) {
+                        val people = sm.getLastCommand(chatId)?.split("_")[1].orEmpty()
+                        val route = sm.getLastRoute(chatId).orEmpty()
+                        sendToChannel(Messages.channelTextBooking
+                            .replace("{phone}", text)
+                            .replace("{people}", people)
+                            .replace("{route}", route)
+                        )
                     }
 
-                    if(SessionManager.getLastCommand(chatId) == Commands.deliverItems) {
-                        sendToChannel(Messages.channelTextDeliveryItem.replace("{phone}", text))
+                    if(sm.getLastCommand(chatId) == Commands.deliverItems) {
+                        val route = sm.getLastRoute(chatId).orEmpty()
+                        sendToChannel(Messages.channelTextDeliveryItem
+                            .replace("{phone}", text)
+                            .replace("{route}", route)
+                        )
                     }
 
                     sendMessage(chatId.toString(), Messages.thanksForBooking, markupTemplates.primaryActionMarkup())
