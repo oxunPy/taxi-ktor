@@ -22,6 +22,7 @@ object Messages {
 
     const val chooseHowManySeats: String = "Necha kishilik joy band qilmoqchisiz? \uD83D\uDC65"
     const val chooseRouteForDelivery: String = "Pochtani qaysi yo‘nalish bo‘yicha yubormoqchisiz? \uD83D\uDCE6"
+    const val chooseRouteForPassenger: String = "Yo‘nalishni tanlang \uD83D\uDE95"
 
     val channelTextDeliveryItem: String = """
         |Yangi pochta yetkazish: telefon {phone}

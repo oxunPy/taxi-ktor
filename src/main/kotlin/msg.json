@@ -1,0 +1,42 @@
+{
+  "ok" : true,
+  "result" : [ {
+    "update_id" : 556586844,
+    "message" : {
+      "message_id" : 292,
+      "from" : {
+        "id" : 8258551466,
+        "is_bot" : false,
+        "first_name" : "Oxunjon",
+        "language_code" : "ru"
+      },
+      "chat" : {
+        "id" : 8258551466,
+        "first_name" : "Oxunjon",
+        "type" : "private"
+      },
+      "date" : 1761324044,
+      "reply_to_message" : {
+        "message_id" : 290,
+        "from" : {
+          "id" : 8369620139,
+          "is_bot" : true,
+          "first_name" : "Uchqo‘rg‘on – Toshkent Taksi Xizmati",
+          "username" : "uchqorgon_toshkent_taxi_bot"
+        },
+        "chat" : {
+          "id" : 8258551466,
+          "first_name" : "Oxunjon",
+          "type" : "private"
+        },
+        "date" : 1761324027,
+        "text" : "Iltimos, siz bilan bog‘lanishimiz uchun telefon raqamingizni yozib yuboring 📱\n\n(Masalan: +99890xxxxxxx | 90xxxxxxx)"
+      },
+      "contact" : {
+        "phone_number" : "+998500903438",
+        "first_name" : "Oxunjon",
+        "user_id" : 8258551466
+      }
+    }
+  } ]
+}

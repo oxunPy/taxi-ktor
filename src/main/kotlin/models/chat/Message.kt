@@ -8,5 +8,6 @@ data class Message(
     @SerialName("message_id") val messageId: Long,
     val from: User? = null,
     val chat: Chat,
-    val text: String? = null
+    val text: String? = null,
+    val contact: Contact? = null
 )

@@ -17,7 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
-const val BOT_TOKEN = "8369620139:AAEtfxmnWd-ht2S7Z3g7VnTMJwiVv8k6kQA"
+const val BOT_TOKEN = "8202785313:AAFVbGAdU-mUMyBCAgvxMZsxpb1u9gu64Mc"
 const val SEND_CHANNEL_ID = "-1003059207852"
 val markupTemplates = MarkupTemplates()
 
@@ -41,7 +41,7 @@ val client = HttpClient(CIO)
 const val api = "https://api.telegram.org/bot$BOT_TOKEN"
 
 suspend fun startLongPolling() {
-    val uzPhoneRegex = Regex("""^(?:\+998)?9\d{8}$""")
+    val uzPhoneRegex = Regex("""^(?:\+998)?\d{9}$""")
     var offset = 0L
 
     println("🚀 Long polling started...")
@@ -55,7 +55,8 @@ suspend fun startLongPolling() {
 
             for (update in updates) {
                 offset = update.updateId + 1
-                 val text = update.message?.text ?: continue
+                val text = update.message?.text
+                if (text.isNullOrEmpty() && update.message?.contact == null) continue
                 val chatId = update.message.chat.id
 
                 if(text == "/start") {
@@ -79,7 +80,7 @@ suspend fun startLongPolling() {
                 if(sm.getLastCommand(chatId) == Commands.bookPlayerSeat) {
                     if(text == "1" || text == "2" || text == "3" || text == "4") {
                         sm.setLastCommand(chatId, "PLACE_$text")
-                        sendMessage(chatId.toString(), Messages.contactUs, markupTemplates.routesMarkup())
+                        sendMessage(chatId.toString(), Messages.chooseRouteForPassenger, markupTemplates.routesMarkup())
                         continue
                     }
                 }
@@ -90,12 +91,14 @@ suspend fun startLongPolling() {
                     continue
                 }
 
-                if(uzPhoneRegex.matches(text)) {
+                if(uzPhoneRegex.matches(text.orEmpty()) || update.message.contact != null) {
+                    val phoneNumber = update.message.contact?.phoneNumber ?: text.orEmpty()
+
                     if(sm.getLastCommand(chatId)?.startsWith("PLACE") == true) {
                         val people = sm.getLastCommand(chatId)?.split("_")[1].orEmpty()
                         val route = sm.getLastRoute(chatId).orEmpty()
                         sendToChannel(Messages.channelTextBooking
-                            .replace("{phone}", text)
+                            .replace("{phone}", phoneNumber)
                             .replace("{people}", people)
                             .replace("{route}", route)
                         )
@@ -104,7 +107,7 @@ suspend fun startLongPolling() {
                     if(sm.getLastCommand(chatId) == Commands.deliverItems) {
                         val route = sm.getLastRoute(chatId).orEmpty()
                         sendToChannel(Messages.channelTextDeliveryItem
-                            .replace("{phone}", text)
+                            .replace("{phone}", phoneNumber)
                             .replace("{route}", route)
                         )
                     }
