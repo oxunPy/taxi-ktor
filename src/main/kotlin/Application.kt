@@ -25,15 +25,14 @@ fun main() {
     embeddedServer(Netty, port = 8080) {
         module()
     }.start(wait = false)
-
-    // Start polling
-    runBlocking {
-        startLongPolling()
-    }
 }
 
 fun Application.module() {
     println("✅ Ktor Telegram Bot started")
+    // Start polling
+    runBlocking {
+        startLongPolling()
+    }
 }
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -95,7 +94,7 @@ suspend fun startLongPolling() {
                     val phoneNumber = update.message.contact?.phoneNumber ?: text.orEmpty()
 
                     if(sm.getLastCommand(chatId)?.startsWith("PLACE") == true) {
-                        val people = sm.getLastCommand(chatId)?.split("_")[1].orEmpty()
+                        val people = sm.getLastCommand(chatId)?.split("_")?.get(1).orEmpty()
                         val route = sm.getLastRoute(chatId).orEmpty()
                         sendToChannel(Messages.channelTextBooking
                             .replace("{phone}", phoneNumber)
