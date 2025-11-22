@@ -19,7 +19,7 @@ object Messages {
     """.trimMargin()
 
     const val chooseHowManySeats: String = "Necha kishilik joy band qilmoqchisiz? \uD83D\uDC65"
-    const val chooseRouteForPassenger: String = "Yo‘nalishni tanlang \uD83D\uDE95"
+    const val chooseRouteForPassenger: String = "Qayerdan qayerga bormoqchisiz? ✍\uFE0F"
     const val chooseDepartureTime: String = "Ketish sanasi va vaqtini ham yozing ⏰"
 
     const val chooseRouteForDelivery: String = "Pochtangiz qayerdan qayerga yuboriladi? \uD83D\uDCE6"
