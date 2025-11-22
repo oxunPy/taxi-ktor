@@ -1,11 +1,11 @@
 package com.example
 
-import com.example.common.Commands
 import com.example.common.MarkupTemplates
 import com.example.common.Messages
 import com.example.models.chat.Update
-import com.example.models.markup.KeyboardMarkup
-import com.example.session.SessionManager as sm
+import com.example.navigation.MenuTree
+import com.example.navigation.MenuTree.maxStepsFurther
+import com.example.session.SessionManager as globalUserSessions
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.ktor.client.request.*
@@ -59,60 +59,68 @@ suspend fun startLongPolling() {
                 val chatId = update.message.chat.id
 
                 if(text == "/start") {
-                    sm.clear(chatId)
-                    sendMessage(chatId.toString(), Messages.welcomeToBot, markupTemplates.primaryActionMarkup())
+                    globalUserSessions.clearUserSession(chatId)
+                    sendMessage(chatId.toString(), Messages.welcomeToBot)
                     continue
                 }
 
-                if(text == Commands.bookPlayerSeat) {
-                    sm.setLastCommand(chatId, Commands.bookPlayerSeat)
-                    sendMessage(chatId.toString(), Messages.chooseHowManySeats, markupTemplates.availableOfSeatsMarkup())
+                if(MenuTree.passengerMenuItemNav.nextMenu?.command == text) {
+                    globalUserSessions.clearUserSession(chatId)
+                    globalUserSessions.execResponsePassenger(chatId, text.orEmpty())
+                    sendMessage(chatId.toString(), MenuTree.passengerMenuItemNav.nextMenu?.message.orEmpty())
                     continue
                 }
 
-                if(text == Commands.deliverItems) {
-                    sm.setLastCommand(chatId, Commands.deliverItems)
-                    sendMessage(chatId.toString(), Messages.chooseRouteForDelivery, markupTemplates.routesMarkup())
+                if (MenuTree.shippingPackMenuItemNav.nextMenu?.command == text) {
+                    globalUserSessions.clearUserSession(chatId)
+                    globalUserSessions.execResponseShippingPack(chatId, text.orEmpty())
+                    sendMessage(chatId.toString(), MenuTree.shippingPackMenuItemNav.nextMenu?.message.orEmpty())
                     continue
                 }
 
-                if(sm.getLastCommand(chatId) == Commands.bookPlayerSeat) {
-                    if(text == "1" || text == "2" || text == "3" || text == "4") {
-                        sm.setLastCommand(chatId, "PLACE_$text")
-                        sendMessage(chatId.toString(), Messages.chooseRouteForPassenger, markupTemplates.routesMarkup())
-                        continue
+                // after first command
+                if(globalUserSessions.firstCommandPassenger(chatId) == MenuTree.passengerMenuItemNav.nextMenu?.command) {
+                    val seqSize = globalUserSessions.execResponsePassenger(chatId, text.orEmpty())
+                    var posMenu = MenuTree.passengerMenuItemNav
+                    for(i in 1 .. seqSize) {
+                        posMenu = posMenu.nextMenu ?: continue
                     }
-                }
 
-                if(text == Commands.countyToCapital || text == Commands.capitalToCounty) {
-                    sm.setRoute(chatId, text)
-                    sendMessage(chatId.toString(), Messages.contactUs, markupTemplates.requestContactMarkup())
-                    continue
-                }
-
-                if(uzPhoneRegex.matches(text.orEmpty()) || update.message.contact != null) {
-                    val phoneNumber = update.message.contact?.phoneNumber ?: text.orEmpty()
-
-                    if(sm.getLastCommand(chatId)?.startsWith("PLACE") == true) {
-                        val people = sm.getLastCommand(chatId)?.split("_")?.get(1).orEmpty()
-                        val route = sm.getLastRoute(chatId).orEmpty()
+                    if(seqSize == MenuTree.passengerMenuItemNav.maxStepsFurther()) {
+                        val manualData = globalUserSessions.passengerCacheData(chatId)
                         sendToChannel(Messages.channelTextBooking
-                            .replace("{phone}", phoneNumber)
-                            .replace("{people}", people)
-                            .replace("{route}", route)
+                            .replace("{phone}", manualData?.seqTypos[4].orEmpty())
+                            .replace("{departureTime}", manualData?.seqTypos[3].orEmpty())
+                            .replace("{route}", manualData?.seqTypos[2].orEmpty())
+                            .replace("{people}", manualData?.seqTypos[1].orEmpty())
                         )
+
+                        sendMessage(chatId.toString(), Messages.thanksForBooking)
+                    } else {
+                        sendMessage(chatId.toString(), posMenu.message)
+                    }
+                }
+
+                // after first command
+                if(globalUserSessions.firstCommandShippingPack(chatId) == MenuTree.shippingPackMenuItemNav.nextMenu?.command) {
+                    val seqSize = globalUserSessions.execResponseShippingPack(chatId, text.orEmpty())
+                    var posMenu = MenuTree.shippingPackMenuItemNav
+                    for(i in 1 .. seqSize) {
+                        posMenu = posMenu.nextMenu ?: continue
                     }
 
-                    if(sm.getLastCommand(chatId) == Commands.deliverItems) {
-                        val route = sm.getLastRoute(chatId).orEmpty()
+                    if(seqSize == MenuTree.shippingPackMenuItemNav.maxStepsFurther()) {
+                        val manualData = globalUserSessions.shippingPackCacheData(chatId)
                         sendToChannel(Messages.channelTextDeliveryItem
-                            .replace("{phone}", phoneNumber)
-                            .replace("{route}", route)
+                            .replace("{phone}", manualData?.seqTypos[3].orEmpty())
+                            .replace("{dispatchTime}", manualData?.seqTypos[2].orEmpty())
+                            .replace("{route}", manualData?.seqTypos[1].orEmpty())
                         )
-                    }
 
-                    sendMessage(chatId.toString(), Messages.thanksForBooking, markupTemplates.primaryActionMarkup())
-                    continue
+                        sendMessage(chatId.toString(), Messages.thanksForBooking)
+                    } else {
+                        sendMessage(chatId.toString(), posMenu.message)
+                    }
                 }
             }
         } catch (_: Exception) {
@@ -122,12 +130,12 @@ suspend fun startLongPolling() {
 }
 
 
-private suspend fun sendMessage(chatId: String, text: String, markup: KeyboardMarkup) {
+private suspend fun sendMessage(chatId: String, text: String) {
     client.get("$api/sendMessage") {
         url {
             parameters.append("chat_id", chatId)
             parameters.append("text", text)
-            parameters.append("reply_markup", json.encodeToString(markup))
+            parameters.append("reply_markup", json.encodeToString(markupTemplates.primaryActionMarkup()))
         }
     }
 }
