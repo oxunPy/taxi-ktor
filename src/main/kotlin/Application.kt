@@ -13,7 +13,7 @@ import io.ktor.client.statement.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -24,13 +24,16 @@ val markupTemplates = MarkupTemplates()
 fun main() {
     embeddedServer(Netty, port = 8080) {
         module()
-    }.start(wait = false)
+    }.start(wait = true)
 }
 
 fun Application.module() {
+    configureRouting()
+    configureHTTP()
+
     println("✅ Ktor Telegram Bot started")
     // Start polling
-    runBlocking {
+    launch {
         startLongPolling()
     }
 }
